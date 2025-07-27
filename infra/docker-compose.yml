@@ -2,20 +2,32 @@ services:
   explorer:
     build:
       context: ../services/explorer
+      target: dev
     env_file:
       - ../services/explorer/.env.example
     ports: ["${EXPLORER_PORT:-8080}:8000"]
     depends_on: [catalog, redis]
     networks: [appnet]
+    volumes:
+      - ../services/explorer:/code
+      - /code/__pycache__
+      - /code/.pytest_cache
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
   catalog:
     build:
       context: ../services/catalog
+      target: dev
     env_file:
       - ../services/catalog/.env.example
     ports: ["${CATALOG_PORT:-8081}:8001"]
     depends_on: [postgres, redis]
     networks: [appnet]
+    volumes:
+      - ../services/catalog:/code
+      - /code/__pycache__
+      - /code/.pytest_cache
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
 
   postgres:
     image: postgres:16

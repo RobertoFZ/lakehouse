@@ -2,7 +2,6 @@
 FROM python:3.12-slim AS base
 
 ENV APP_HOME=/code \
-    NODE_VERSION=22.15.1 \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     POETRY_VERSION=1.8.4 \
@@ -18,20 +17,17 @@ RUN pip install --upgrade pip \
     && pip install packaging \
     && pip install poetry==$POETRY_VERSION
 
-COPY ./pyproject.toml ./poetry.lock /code/
-
 FROM base AS dev
 
-RUN poetry install --no-ansi --with dev,test && rm -rf $POETRY_CACHE_DIR
-
-# Copy source code for development and testing
 COPY . $APP_HOME
+
+RUN poetry install --no-ansi --with dev && rm -rf $POETRY_CACHE_DIR
 
 FROM base AS prod
 
 COPY . $APP_HOME
 
-RUN poetry install --no-ansi && rm -rf $POETRY_CACHE_DIR
+RUN poetry install --no-ansi && rm -rf $POETRY_CACHE_DIR    
 
 EXPOSE 8000
 
