@@ -1,0 +1,53 @@
+from .db import engine, Base, SessionLocal
+from .models import User, Role, UserRole, Permission, Table
+
+
+def seed():
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as s:
+        analyst = Role(name="analyst")
+        admin = Role(name="admin")
+        user = User(email="demo@example.com")
+        s.add_all([analyst, admin, user])
+        s.flush()
+        s.add(UserRole(user_id=user.id, role_id=analyst.id))
+        s.add_all(
+            [
+                Permission(
+                    role_id=analyst.id,
+                    action="SELECT",
+                    resource_pattern="sales.public.*",
+                ),
+                Permission(role_id=admin.id, action="SELECT", resource_pattern="*.*.*"),
+            ]
+        )
+        s.add_all(
+            [
+                Table(
+                    db="sales",
+                    schema="public",
+                    name="orders",
+                    columns=[
+                        {"name": "order_id", "type": "bigint"},
+                        {"name": "amount", "type": "double"},
+                    ],
+                    tags={"pii": False},
+                ),
+                Table(
+                    db="sales",
+                    schema="public",
+                    name="customers",
+                    columns=[
+                        {"name": "customer_id", "type": "bigint"},
+                        {"name": "email", "type": "string"},
+                    ],
+                    tags={"pii": True},
+                ),
+            ]
+        )
+        s.commit()
+        print(f"[seed] demo user id: {user.id} (email: {user.email})")
+
+
+if __name__ == "__main__":
+    seed()
