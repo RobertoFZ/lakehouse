@@ -2,8 +2,8 @@
 Database seeding utilities
 """
 
-from ..config.database import engine, Base, SessionLocal
-from ..models import User, Role, UserRole, Permission, CatalogTable
+from app.config.database import engine, Base, SessionLocal
+from app.models import User, Role, UserRole, Permission, CatalogTable
 
 
 def seed():

@@ -3,15 +3,15 @@ Query execution endpoints
 """
 
 from fastapi import APIRouter, HTTPException, Depends
-from ...utils.sql import (
+from app.utils.sql import (
     normalize_and_validate,
     extract_tables,
     SqlValidationError,
 )
-from ...core.executor import get_executor
-from ...clients.catalog import check_permissions
-from ...utils.auth import current_user
-from ...schemas.query import QueryIn
+from app.core.executor import get_executor
+from app.clients.catalog import check_permissions
+from app.utils.auth import current_user
+from app.schemas.query import QueryIn
 
 router = APIRouter(prefix="/v1/query", tags=["query-execution"])
 

@@ -4,10 +4,10 @@ Permissions API
 
 from fastapi import APIRouter
 from sqlalchemy import select
-from ...config.database import SessionLocal
-from ...models import UserRole, Permission
-from ...utils.permissions import is_match
-from ...schemas.permissions import PermissionCheckIn
+from app.config.database import SessionLocal
+from app.models import UserRole, Permission
+from app.utils.permissions import is_match
+from app.schemas.permissions import PermissionCheckIn
 
 router = APIRouter(prefix="/v1/permissions", tags=["permissions"])
 

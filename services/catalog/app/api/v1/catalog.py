@@ -1,11 +1,10 @@
 """
 Catalog API
 """
-
 from fastapi import APIRouter
 from sqlalchemy import select, func
-from ...config.database import SessionLocal
-from ...models import CatalogTable
+from app.config.database import SessionLocal
+from app.models import CatalogTable
 
 router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
 

@@ -34,7 +34,8 @@ class QueryExecutor:
         """Get execution status."""
 
     def results(
-        self, execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
+        self, execution_id: str, next_token: Optional[str] = None, 
+        page_size: int = 1000
     ) -> Tuple[List[str], List[List[Any]], Optional[str]]:
         """Get query results."""
 
@@ -63,7 +64,8 @@ class MockExecutor(QueryExecutor):
         )
 
     def results(
-        self, execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
+        self, execution_id: str, next_token: Optional[str] = None, 
+        page_size: int = 1000
     ):
         """Get mock query results."""
         run = self._runs[execution_id]
@@ -77,7 +79,6 @@ class MockExecutor(QueryExecutor):
 def get_executor():
     """Get the appropriate query executor based on configuration."""
     if os.getenv("EXECUTOR", "mock") == "athena":
-        from .executor_athena import AthenaExecutor
-
+        from app.core.executor_athena import AthenaExecutor
         return AthenaExecutor()
     return MockExecutor()

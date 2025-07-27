@@ -3,7 +3,7 @@ Query results endpoints
 """
 
 from fastapi import APIRouter
-from ...core.executor import get_executor
+from app.core.executor import get_executor
 
 router = APIRouter(prefix="/v1/query", tags=["query-results"])
 

@@ -4,7 +4,7 @@ Base models and utilities
 
 import uuid
 from sqlalchemy import Column, String
-from ..config.database import Base
+from app.config.database import Base
 
 
 def _uuid():
