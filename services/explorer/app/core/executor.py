@@ -1,8 +1,16 @@
-import os, time, uuid
+"""
+Query execution core logic
+"""
+
+import os
+import time
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 
 class QueryStatus:
+    """Query execution status information."""
+
     def __init__(
         self,
         status: str,
@@ -17,18 +25,28 @@ class QueryStatus:
 
 
 class QueryExecutor:
-    def start(self, sql: str) -> str: ...
-    def status(self, execution_id: str) -> QueryStatus: ...
+    """Base query executor interface."""
+
+    def start(self, sql: str) -> str:
+        """Start query execution and return execution ID."""
+
+    def status(self, execution_id: str) -> QueryStatus:
+        """Get execution status."""
+
     def results(
         self, execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
-    ) -> Tuple[List[str], List[List[Any]], Optional[str]]: ...
+    ) -> Tuple[List[str], List[List[Any]], Optional[str]]:
+        """Get query results."""
 
 
 class MockExecutor(QueryExecutor):
+    """Mock query executor for development/testing."""
+
     def __init__(self):
         self._runs: Dict[str, Dict[str, Any]] = {}
 
     def start(self, sql: str) -> str:
+        """Start a mock query execution."""
         eid = uuid.uuid4().hex[:16]
         self._runs[eid] = {
             "sql": sql,
@@ -39,6 +57,7 @@ class MockExecutor(QueryExecutor):
         return eid
 
     def status(self, execution_id: str) -> QueryStatus:
+        """Get mock execution status."""
         return QueryStatus(
             "SUCCEEDED", bytes_scanned=123456, duration_ms=150, cost_usd=0.0
         )
@@ -46,6 +65,7 @@ class MockExecutor(QueryExecutor):
     def results(
         self, execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
     ):
+        """Get mock query results."""
         run = self._runs[execution_id]
         rows = run["rows"]
         start = int(next_token) if next_token else 0
@@ -55,6 +75,7 @@ class MockExecutor(QueryExecutor):
 
 
 def get_executor():
+    """Get the appropriate query executor based on configuration."""
     if os.getenv("EXECUTOR", "mock") == "athena":
         from .executor_athena import AthenaExecutor
 

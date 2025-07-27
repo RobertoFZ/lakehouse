@@ -1,3 +1,7 @@
+"""
+Health API
+"""
+
 from fastapi import APIRouter
 
 router = APIRouter(tags=["health"])
@@ -5,4 +9,7 @@ router = APIRouter(tags=["health"])
 
 @router.get("/healthz")
 def health():
-    return {"ok": True} 
+    """
+    Health check endpoint.
+    """
+    return {"ok": True}

@@ -1,21 +1,35 @@
+"""
+Query execution endpoints
+"""
+
 from fastapi import APIRouter, HTTPException, Depends
-from ...sql_utils import (
+from ...utils.sql import (
     normalize_and_validate,
     extract_tables,
     SqlValidationError,
 )
-from ...executor import get_executor
-from ...perm_client import check_permissions
-from ...auth import current_user
+from ...core.executor import get_executor
+from ...clients.catalog import check_permissions
+from ...utils.auth import current_user
 from ...schemas.query import QueryIn
 
-router = APIRouter(prefix="/v1/query", tags=["query"])
+router = APIRouter(prefix="/v1/query", tags=["query-execution"])
 
 EXEC = get_executor()
 
 
 @router.post("")
 async def submit_query(payload: QueryIn, user_id: str = Depends(current_user)):
+    """
+    Submit a new query for execution.
+
+    Args:
+        payload: Query input parameters
+        user_id: Current user ID
+
+    Returns:
+        Execution ID for tracking the query
+    """
     try:
         sql_norm = normalize_and_validate(payload.sql)
         resources = extract_tables(
@@ -36,6 +50,15 @@ async def submit_query(payload: QueryIn, user_id: str = Depends(current_user)):
 
 @router.get("/{execution_id}")
 async def get_status(execution_id: str):
+    """
+    Get the status of a query execution.
+
+    Args:
+        execution_id: The execution ID to check
+
+    Returns:
+        Current execution status and metrics
+    """
     st = EXEC.status(execution_id)
     return {
         "status": st.status,
@@ -43,11 +66,3 @@ async def get_status(execution_id: str):
         "duration_ms": st.duration_ms,
         "cost_usd": st.cost_usd,
     }
-
-
-@router.get("/{execution_id}/results")
-async def get_results(
-    execution_id: str, next_token: str | None = None, page_size: int = 1000
-):
-    cols, rows, nt = EXEC.results(execution_id, next_token, page_size)
-    return {"columns": cols, "rows": rows, "next_token": nt} 
