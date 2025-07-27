@@ -3,7 +3,7 @@ name = "catalog"
 version = "0.1.0"
 description = "Catalog & permissions microservice"
 authors = ["You <you@example.com>"]
-package-mode = false
+packages = [{include = "app"}]
 
 [tool.poetry.dependencies]
 python = ">=3.12,<3.13"
@@ -12,6 +12,7 @@ uvicorn = { version = "*", extras = ["standard"] }
 SQLAlchemy = "*"
 psycopg2-binary = "*"
 pydantic = "*"
+httpx = "*"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"

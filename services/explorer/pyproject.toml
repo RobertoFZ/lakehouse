@@ -3,7 +3,7 @@ name = "explorer"
 version = "0.1.0"
 description = "Delta Lakehouse Explorer gateway"
 authors = ["You <you@example.com>"]
-package-mode = false
+packages = [{include = "app"}]
 
 [tool.poetry.dependencies]
 python = ">=3.12,<3.13"
