@@ -1,0 +1,22 @@
+[tool.poetry]
+name = "catalog"
+version = "0.1.0"
+description = "Catalog & permissions microservice"
+authors = ["You <you@example.com>"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.13"
+fastapi = "*"
+uvicorn = { version = "*", extras = ["standard"] }
+SQLAlchemy = "*"
+psycopg2-binary = "*"
+pydantic = "*"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-asyncio = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
