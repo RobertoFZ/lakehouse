@@ -1,23 +1,34 @@
-.PHONY: up down logs rebuild test explorer catalog test-docker test-explorer-docker test-catalog-docker
+.PHONY: up down logs rebuild test explorer catalog test-docker test-explorer-docker test-catalog-docker seed token
 COMPOSE := @docker compose -f infra/docker-compose.yml
 
 up:
-	docker compose -f infra/docker-compose.yml up --build
+	$(COMPOSE) up --build
 
 down:
-	docker compose -f infra/docker-compose.yml down -v --remove-orphans
+	$(COMPOSE) down -v --remove-orphans
 
 logs:
-	docker compose -f infra/docker-compose.yml logs -f --tail=200
+	$(COMPOSE) logs -f --tail=200
 
 rebuild:
-	docker compose -f infra/docker-compose.yml build --no-cache
+	$(COMPOSE) build --no-cache
 
 explorer:
 	poetry -C services/explorer run uvicorn app.main:app --reload --port 8000
 
 catalog:
 	poetry -C services/catalog run uvicorn app.main:app --reload --port 8001
+
+seed:
+	$(COMPOSE) exec catalog python -m app.seed
+
+token:
+	@if [ -z "$(USER_ID)" ]; then \
+		echo "USER_ID is required."; \
+		echo "Usage: make token USER_ID=<user_id> \n"; \
+		exit 1; \
+	fi
+	$(COMPOSE) exec explorer python -c "import jwt; print(jwt.encode({\"sub\":\"$(USER_ID)\"}, \"devsecret\", algorithm=\"HS256\"))"
 
 .PHONY: test
 test:
