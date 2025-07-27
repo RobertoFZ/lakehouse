@@ -1,8 +1,13 @@
-from .db import engine, Base, SessionLocal
-from .models import User, Role, UserRole, Permission, Table
+"""
+Database seeding utilities
+"""
+
+from ..config.database import engine, Base, SessionLocal
+from ..models import User, Role, UserRole, Permission, CatalogTable
 
 
 def seed():
+    """Seed the database with initial data."""
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as s:
         analyst = Role(name="analyst")
@@ -18,12 +23,16 @@ def seed():
                     action="SELECT",
                     resource_pattern="sales.public.*",
                 ),
-                Permission(role_id=admin.id, action="SELECT", resource_pattern="*.*.*"),
+                Permission(
+                    role_id=admin.id,
+                    action="SELECT",
+                    resource_pattern="*.*.*",
+                ),
             ]
         )
         s.add_all(
             [
-                Table(
+                CatalogTable(
                     db="sales",
                     schema="public",
                     name="orders",
@@ -33,7 +42,7 @@ def seed():
                     ],
                     tags={"pii": False},
                 ),
-                Table(
+                CatalogTable(
                     db="sales",
                     schema="public",
                     name="customers",

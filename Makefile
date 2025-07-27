@@ -20,7 +20,7 @@ catalog:
 	poetry -C services/catalog run uvicorn app.main:app --reload --port 8001
 
 seed:
-	$(COMPOSE) exec catalog python -m app.seed
+	$(COMPOSE) exec catalog python -m app.utils.seed
 
 token:
 	@if [ -z "$(USER_ID)" ]; then \
