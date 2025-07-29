@@ -8,6 +8,6 @@ from .base import BaseModel
 
 class User(BaseModel):
     """User model."""
-    
+
     __tablename__ = "users"
-    email = Column(Text, unique=True, nullable=False) 
+    email = Column(Text, unique=True, nullable=False)

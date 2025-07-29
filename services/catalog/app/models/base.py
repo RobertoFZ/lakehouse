@@ -14,6 +14,6 @@ def _uuid():
 
 class BaseModel(Base):
     """Base model with common fields."""
-    
+
     __abstract__ = True
-    id = Column(String, primary_key=True, default=_uuid) 
+    id = Column(String, primary_key=True, default=_uuid)

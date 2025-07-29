@@ -40,9 +40,7 @@ async def submit_query(payload: QueryIn, user_id: str = Depends(current_user)):
 
     data = await check_permissions(user_id, resources)
     if data.get("decision") != "ALLOW":
-        raise HTTPException(
-            status_code=403, detail={"denied": data.get("denied", [])}
-        )
+        raise HTTPException(status_code=403, detail={"denied": data.get("denied", [])})
 
     exec_id = EXEC.start(sql_norm)
     return {"execution_id": exec_id}

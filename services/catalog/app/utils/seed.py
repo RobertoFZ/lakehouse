@@ -13,20 +13,22 @@ def seed():
         analyst = Role(name="analyst")
         admin = Role(name="admin")
         user = User(email="demo@example.com")
-        s.add_all([analyst, admin, user])
+        admin_user = User(email="admin@example.com")
+        s.add_all([analyst, admin, user, admin_user])
         s.flush()
         s.add(UserRole(user_id=user.id, role_id=analyst.id))
+        s.add(UserRole(user_id=admin_user.id, role_id=admin.id))
         s.add_all(
             [
                 Permission(
                     role_id=analyst.id,
                     action="SELECT",
-                    resource_pattern="sales.public.*",
+                    resource_pattern="awsdatacatalog.sales.*",
                 ),
                 Permission(
                     role_id=admin.id,
                     action="SELECT",
-                    resource_pattern="*.*.*",
+                    resource_pattern="awsdatacatalog.*.*",
                 ),
             ]
         )
@@ -56,6 +58,7 @@ def seed():
         )
         s.commit()
         print(f"[seed] demo user id: {user.id} (email: {user.email})")
+        print(f"[seed] admin user id: {admin_user.id} (email: {admin_user.email})")
 
 
 if __name__ == "__main__":
