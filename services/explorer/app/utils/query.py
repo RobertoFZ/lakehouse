@@ -35,9 +35,6 @@ def validate_sql_query(sql: str, datasource: str, database: str) -> List[str]:
     """
     sql_norm = normalize_and_validate(sql)
     resources = extract_tables(sql_norm, datasource, database)
-    logger.info(
-        f"SQL validation successful, extracted {len(resources)} tables"
-    )
     return resources
 
 
@@ -78,7 +75,6 @@ async def validate_table_resources(resources: List[str]) -> None:
                 ),
             },
         )
-    logger.info(f"Table validation successful for {len(resources)} tables")
 
 
 @handle_http_errors("permission_error", "permission check")
@@ -118,7 +114,6 @@ async def check_user_permissions(user_id: str, resources: List[str]) -> None:
                 ),
             },
         )
-    logger.info(f"Permission check successful for user {user_id}")
 
 
 @handle_http_errors("execution_error", "query execution")
@@ -137,7 +132,6 @@ def submit_query_execution(sql: str) -> Dict[str, Any]:
         HTTPException: If query execution fails
     """
     exec_id = EXEC.start(sql)
-    logger.info(f"Query submitted successfully with execution ID: {exec_id}")
     return {
         "execution_id": exec_id,
         "message": "Query submitted successfully",
@@ -161,7 +155,6 @@ def get_query_status(execution_id: str) -> Dict[str, Any]:
         HTTPException: If execution ID is not found or status check fails
     """
     st = EXEC.status(execution_id)
-    logger.info(f"Retrieved status for execution {execution_id}")
     return {
         "status": st.status,
         "bytes_scanned": st.bytes_scanned,
@@ -189,14 +182,9 @@ async def process_query_submission(
     Raises:
         HTTPException: If any validation or execution step fails
     """
-    # Step 1: Validate SQL and extract resources
     resources = validate_sql_query(sql, datasource, database)
 
-    # Step 2: Validate table resources exist
     await validate_table_resources(resources)
-
-    # Step 3: Check user permissions
     await check_user_permissions(user_id, resources)
 
-    # Step 4: Submit query for execution
     return submit_query_execution(sql)

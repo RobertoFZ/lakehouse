@@ -13,9 +13,7 @@ logger = logging.getLogger(__name__)
 def handle_http_errors(
     error_type: str,
     operation_name: str,
-    help_message: str = (
-        "Please try again or contact support if the issue persists"
-    ),
+    help_message: str = ("Please try again or contact support if the issue persists"),
 ):
     """
     Decorator to handle common HTTP error patterns.
@@ -44,8 +42,7 @@ def handle_http_errors(
                     detail={
                         "error": f"{operation_name.title()} failed",
                         "message": (
-                            f"Unexpected error during {operation_name}: "
-                            f"{str(e)}"
+                            f"Unexpected error during {operation_name}: " f"{str(e)}"
                         ),
                         "type": error_type,
                         "help": help_message,
@@ -66,8 +63,7 @@ def handle_http_errors(
                     detail={
                         "error": f"{operation_name.title()} failed",
                         "message": (
-                            f"Unexpected error during {operation_name}: "
-                            f"{str(e)}"
+                            f"Unexpected error during {operation_name}: " f"{str(e)}"
                         ),
                         "type": error_type,
                         "help": help_message,
@@ -127,16 +123,12 @@ def log_operation(operation_name: str):
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs) -> Any:
-            logger.info(f"Starting {operation_name}")
             result = await func(*args, **kwargs)
-            logger.info(f"Completed {operation_name} successfully")
             return result
 
         @functools.wraps(func)
         def sync_wrapper(*args, **kwargs) -> Any:
-            logger.info(f"Starting {operation_name}")
             result = func(*args, **kwargs)
-            logger.info(f"Completed {operation_name} successfully")
             return result
 
         # Return async wrapper if function is async, sync wrapper otherwise
@@ -144,4 +136,4 @@ def log_operation(operation_name: str):
             return async_wrapper
         return sync_wrapper
 
-    return decorator 
+    return decorator
