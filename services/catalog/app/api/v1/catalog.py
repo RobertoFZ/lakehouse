@@ -1,6 +1,7 @@
 """
 Catalog API
 """
+
 from fastapi import APIRouter
 from sqlalchemy import select, func
 from app.config.database import SessionLocal
@@ -11,8 +12,8 @@ router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
 
 @router.get("/tables")
 def list_tables(
+    datasource: str | None = None,
     db: str | None = None,
-    schema: str | None = None,
     search: str | None = None,
     page: int = 1,
     page_size: int = 20,
@@ -28,27 +29,22 @@ def list_tables(
     """
     with SessionLocal() as s:
         q = select(CatalogTable)
+        if datasource:
+            q = q.where(CatalogTable.datasource == datasource)
         if db:
             q = q.where(CatalogTable.db == db)
-        if schema:
-            q = q.where(CatalogTable.schema == schema)
         if search:
             q = q.where(CatalogTable.name.ilike(f"%{search}%"))
-        total = s.execute(
-            select(func.count()).select_from(q.subquery())
-        ).scalar_one()
+        total = s.execute(select(func.count()).select_from(q.subquery())).scalar_one()
         rows = (
-            s.execute(q.limit(page_size).offset((page - 1) * page_size))
-            .scalars()
-            .all()
+            s.execute(q.limit(page_size).offset((page - 1) * page_size)).scalars().all()
         )
         items = [
             {
+                "datasource": t.datasource,
                 "db": t.db,
-                "schema": t.schema,
                 "table": t.name,
                 "columns": t.columns,
-                "tags": t.tags,
             }
             for t in rows
         ]

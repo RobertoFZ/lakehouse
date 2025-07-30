@@ -23,7 +23,7 @@ def seed():
                 Permission(
                     role_id=analyst.id,
                     action="SELECT",
-                    resource_pattern="awsdatacatalog.sales.*",
+                    resource_pattern="awsdatacatalog.sales.orders.*",
                 ),
                 Permission(
                     role_id=admin.id,
@@ -35,24 +35,22 @@ def seed():
         s.add_all(
             [
                 CatalogTable(
+                    datasource="awsdatacatalog",
                     db="sales",
-                    schema="public",
                     name="orders",
                     columns=[
                         {"name": "order_id", "type": "bigint"},
                         {"name": "amount", "type": "double"},
                     ],
-                    tags={"pii": False},
                 ),
                 CatalogTable(
+                    datasource="awsdatacatalog",
                     db="sales",
-                    schema="public",
                     name="customers",
                     columns=[
                         {"name": "customer_id", "type": "bigint"},
                         {"name": "email", "type": "string"},
                     ],
-                    tags={"pii": True},
                 ),
             ]
         )

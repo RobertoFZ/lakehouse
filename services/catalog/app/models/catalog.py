@@ -10,9 +10,8 @@ class CatalogTable(BaseModel):
     """Catalog table metadata model."""
 
     __tablename__ = "tables"
+    datasource = Column(Text, nullable=False)
     db = Column(Text, nullable=False)
-    schema = Column(Text, nullable=False)
     name = Column(Text, nullable=False)
     columns = Column(JSON, nullable=False)
-    tags = Column(JSON, nullable=False, default=dict)
-    __table_args__ = (UniqueConstraint("db", "schema", "name", name="uq_tbl"),)
+    __table_args__ = (UniqueConstraint("datasource", "db", "name", name="uq_tbl"),)

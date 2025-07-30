@@ -9,7 +9,7 @@ from app.utils.sql import (
     SqlValidationError,
 )
 from app.core.executor import get_executor
-from app.clients.catalog import check_permissions
+from app.clients.catalog import check_permissions, validate_tables
 from app.utils.auth import current_user
 from app.schemas.query import QueryIn
 
@@ -33,14 +33,33 @@ async def submit_query(payload: QueryIn, user_id: str = Depends(current_user)):
     try:
         sql_norm = normalize_and_validate(payload.sql)
         resources = extract_tables(
-            sql_norm, payload.default_catalog, payload.default_schema
+            sql_norm, payload.datasource, payload.database
         )
     except SqlValidationError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(
+            status_code=400, 
+            detail=str(e)
+        )
+
+    # Validate that all tables exist in the catalog
+    validation_result = await validate_tables(resources)
+    if not validation_result["valid"]:
+        raise HTTPException(
+            status_code=400, 
+            detail={
+                "error": "Invalid tables found",
+                "non_existing_tables": validation_result[
+                    "non_existing"
+                ]
+            }
+        )
 
     data = await check_permissions(user_id, resources)
     if data.get("decision") != "ALLOW":
-        raise HTTPException(status_code=403, detail={"denied": data.get("denied", [])})
+        raise HTTPException(
+            status_code=403, 
+            detail={"denied": data.get("denied", [])}
+        )
 
     exec_id = EXEC.start(sql_norm)
     return {"execution_id": exec_id}

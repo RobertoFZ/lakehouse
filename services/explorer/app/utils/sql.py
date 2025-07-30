@@ -32,16 +32,14 @@ def normalize_and_validate(sql: str) -> str:
     return node.sql(dialect="postgres")
 
 
-def extract_tables(
-    sql: str, default_catalog: str | None = None, default_schema: str | None = None
-) -> list[str]:
+def extract_tables(sql: str, datasource: str, database: str) -> list[str]:
     """
     Extract table references from SQL query.
 
     Args:
         sql: SQL query string
-        default_catalog: Default catalog to use if not specified
-        default_schema: Default schema to use if not specified
+        datasource: Default datasource to use if not specified
+        database: Default database to use if not specified
 
     Returns:
         List of fully qualified table names
@@ -52,22 +50,11 @@ def extract_tables(
     node = sqlglot.parse_one(sql, read="postgres")
     tables = []
     for t in node.find_all(exp.Table):
-        cat = (t.catalog or default_catalog or "").strip()
-        sch = (t.db or t.this.args.get("db") or default_schema or "").strip()
+        db = (t.db or database or "").strip()
         name = t.name
         if not name:
             continue
-        if not sch:
-            raise SqlValidationError(
-                "Table references must include schema " "(or provide default_schema)."
-            )
-        if not cat and default_catalog:
-            cat = default_catalog
-        if not cat:
-            raise SqlValidationError(
-                "Table references must include catalog " "(or provide default_catalog)."
-            )
-        tables.append(f"{cat}.{sch}.{name}")
+        tables.append(f"{datasource}.{db}.{name}")
     out = []
     for r in tables:
         if r not in out:

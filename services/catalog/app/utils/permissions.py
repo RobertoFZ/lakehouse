@@ -9,8 +9,7 @@ from functools import lru_cache
 @lru_cache(maxsize=1024)
 def _pat(p: str) -> re.Pattern:
     """Compile and cache regex pattern for permission matching."""
-    q = re.escape(p).replace(r"\*", ".*")
-    return re.compile(f"^{q}$")
+    return re.compile(f"^{p}$")
 
 
 def is_match(resource: str, pattern: str) -> bool:
