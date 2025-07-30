@@ -20,7 +20,9 @@ class AthenaExecutor(QueryExecutor):
         self.workgroup = os.getenv("ATHENA_WORKGROUP", "primary")
         self.output_s3 = os.getenv("ATHENA_OUTPUT_S3")
         if not self.output_s3:
-            raise RuntimeError("ATHENA_OUTPUT_S3 is required for Athena executor")
+            raise RuntimeError(
+                "ATHENA_OUTPUT_S3 is required for Athena executor"
+            )
 
     def start(self, sql: str) -> str:
         """
@@ -32,34 +34,14 @@ class AthenaExecutor(QueryExecutor):
         Returns:
             The execution ID
         """
-
-        # Prepare the start_query_execution parameters
         params = {
             "QueryString": sql,
             "WorkGroup": self.workgroup,
+            "ResultConfiguration": {"OutputLocation": self.output_s3},
         }
 
-        # Only add ResultConfiguration if output_s3 is provided and workgroup
-        # doesn't have managed results. This avoids the conflict between
-        # ManagedQueryResultsConfiguration and ResultConfiguration
-        if self.output_s3:
-            params["ResultConfiguration"] = {"OutputLocation": self.output_s3}
-
-        try:
-            resp = self.client.start_query_execution(**params)
-            return resp["QueryExecutionId"]
-        except Exception as e:
-            error_msg = (
-                "ManagedQueryResultsConfiguration and ResultConfiguration "
-                "cannot be set together"
-            )
-            if error_msg in str(e):
-                # Retry without ResultConfiguration if workgroup has managed results
-                params.pop("ResultConfiguration", None)
-                resp = self.client.start_query_execution(**params)
-                return resp["QueryExecutionId"]
-            else:
-                raise e
+        resp = self.client.start_query_execution(**params)
+        return resp["QueryExecutionId"]
 
     def status(self, execution_id: str) -> QueryStatus:
         """
@@ -82,7 +64,10 @@ class AthenaExecutor(QueryExecutor):
         return QueryStatus(state, bytes_scanned, dur_ms, cost)
 
     def results(
-        self, execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
+        self, 
+        execution_id: str, 
+        next_token: Optional[str] = None, 
+        page_size: int = 1000
     ) -> Tuple[List[str], List[List[Any]], Optional[str]]:
         """
         Get the results of a query execution.
@@ -100,7 +85,9 @@ class AthenaExecutor(QueryExecutor):
             kwargs["NextToken"] = next_token
         resp = self.client.get_query_results(**kwargs)
         cols = [
-            c["Label"] for c in resp["ResultSet"]["ResultSetMetadata"]["ColumnInfo"]
+            c["Label"] for c in resp["ResultSet"]["ResultSetMetadata"][
+                "ColumnInfo"
+            ]
         ]
         rows = []
         # If first page, Athena includes header row, skip it
