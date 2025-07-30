@@ -8,6 +8,9 @@ from fastapi.responses import JSONResponse
 from app.api.health import router as health_router
 from app.api.v1.permissions import router as permissions_router
 from app.api.v1.catalog import router as catalog_router
+from shared.utils.logging import setup_logging
+
+setup_logging(level="INFO", service_name="catalog")
 
 app = FastAPI(title="Catalog & Permissions", version="0.1.0")
 

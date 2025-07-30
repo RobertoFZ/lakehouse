@@ -22,7 +22,7 @@ def setup_logging(
     """
     if format_string is None:
         format_string = (
-            "%(asctime)s - %(name)s - %(levelname)s - "
+            "%(asctime)s - %(levelname)s - "
             "%(funcName)s:%(lineno)d - %(message)s"
         )
 
@@ -32,10 +32,6 @@ def setup_logging(
         format=format_string,
         handlers=[logging.StreamHandler(sys.stdout)],
     )
-
-    # Set specific loggers to avoid duplicate messages
-    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
-    logging.getLogger("uvicorn.error").setLevel(logging.WARNING)
 
     if service_name:
         logger = logging.getLogger(service_name)

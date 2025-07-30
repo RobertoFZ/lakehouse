@@ -2,15 +2,12 @@
 Catalog utility functions
 """
 
-import logging
 from typing import Optional
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.models import CatalogTable
 from app.schemas.catalog import CatalogTableOut, CatalogTablesResponse
 from shared.utils.decorators import handle_http_errors, log_operation
-
-logger = logging.getLogger(__name__)
 
 
 def build_catalog_query(
@@ -78,25 +75,21 @@ def get_total_count(session: Session, query: select) -> int:
     ).scalar_one()
 
 
-def get_paginated_rows(
-    session: Session, query: select, page: int, page_size: int
-):
+def get_paginated_rows(session: Session, query: select, page: int, page_size: int):
     """
     Get paginated rows from a query.
-    
+
     Args:
         session: Database session
         query: SQLAlchemy select query
         page: Page number (1-based)
         page_size: Number of items per page
-        
+
     Returns:
         List of database objects
     """
     return (
-        session.execute(
-            query.limit(page_size).offset((page - 1) * page_size)
-        )
+        session.execute(query.limit(page_size).offset((page - 1) * page_size))
         .scalars()
         .all()
     )
@@ -114,7 +107,7 @@ def get_catalog_tables(
 ) -> CatalogTablesResponse:
     """
     Get catalog tables with filtering and pagination.
-    
+
     Args:
         session: Database session
         datasource: Filter by datasource name
@@ -122,30 +115,18 @@ def get_catalog_tables(
         search: Search by table name (case-insensitive)
         page: Page number (minimum 1)
         page_size: Number of items per page (1-1000)
-        
+
     Returns:
         CatalogTablesResponse: Paginated list of tables with metadata
-        
+
     Raises:
         HTTPException: If database error occurs
     """
-    # Build query with filters
     q = build_catalog_query(datasource, db, search)
-    
-    # Get total count
     total = get_total_count(session, q)
-    
-    # Get paginated results
     rows = get_paginated_rows(session, q, page, page_size)
-    
-    # Convert to response format
     items = convert_rows_to_response(rows)
-    
-    logger.info(
-        f"Retrieved {len(items)} tables from catalog "
-        f"(page {page}, total: {total})"
-    )
-    
+
     return CatalogTablesResponse(
         items=items,
         page=page,

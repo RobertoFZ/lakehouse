@@ -183,26 +183,18 @@ def check_permissions_for_user(
     Raises:
         HTTPException: If database error occurs
     """
-    # Validate user roles
     role_ids, role_response = validate_user_roles(session, user_id)
     if role_response:
         return role_response
 
-    # Validate permission patterns
     patterns, pattern_response = validate_permission_patterns(
         session, role_ids, action, user_id
     )
     if pattern_response:
         return pattern_response
 
-    # Check resource permissions
     denied = check_resource_permissions(resources, patterns)
     decision = "ALLOW" if not denied else "DENY"
-
-    logger.info(
-        f"Permission check result for user {user_id}: "
-        f"{decision}, denied: {len(denied)}/{len(resources)}"
-    )
 
     return {
         "decision": decision,

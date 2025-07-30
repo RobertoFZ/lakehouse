@@ -8,6 +8,6 @@ from .decorators import (
 
 __all__ = [
     "handle_http_errors",
-    "log_operation", 
+    "log_operation",
     "handle_sql_validation_errors",
-] 
+]

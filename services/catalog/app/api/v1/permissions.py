@@ -31,12 +31,6 @@ def check_permissions(
     Raises:
         HTTPException: If database errors occur or invalid input is provided.
     """
-    logger.info(
-        f"Checking permissions for user {payload.user_id}, "
-        f"action: {payload.action}, "
-        f"resources: {len(payload.resources)}"
-    )
-
     try:
         result = check_permissions_for_user(
             db, payload.user_id, payload.action, payload.resources
