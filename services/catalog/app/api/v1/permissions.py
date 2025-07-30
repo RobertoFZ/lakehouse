@@ -2,58 +2,49 @@
 Permissions API
 """
 
-from fastapi import APIRouter
-from sqlalchemy import select
-from app.config.database import SessionLocal
-from app.models import UserRole, Permission
-from app.utils.permissions import is_match
-from app.schemas.permissions import PermissionCheckIn
+import logging
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
+from app.config.database import get_db
+from app.schemas.permissions import PermissionCheckIn, PermissionCheckOut
+from app.utils.permissions import check_permissions_for_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/permissions", tags=["permissions"])
 
 
-@router.post("/check")
-def check_permissions(payload: PermissionCheckIn):
+@router.post("/check", response_model=PermissionCheckOut)
+def check_permissions(
+    payload: PermissionCheckIn, db: Session = Depends(get_db)
+) -> PermissionCheckOut:
     """
     Check permissions for a list of resources.
 
     Args:
-        payload: Permission check input.
+        payload: Permission check input containing user_id, action, and
+                resources.
+        db: Database session (injected by FastAPI)
+
+    Returns:
+        PermissionCheckOut: Permission check result with decision and details.
+
+    Raises:
+        HTTPException: If database errors occur or invalid input is provided.
     """
-    with SessionLocal() as s:
-        role_ids = [
-            r[0]
-            for r in s.execute(
-                select(UserRole.role_id).where(
-                    UserRole.user_id == payload.user_id
-                )
-            ).all()
-        ]
-        if not role_ids:
-            return {
-                "decision": "DENY",
-                "denied": payload.resources,
-                "effective_roles": [],
-                "constraints": {},
-            }
-        patterns = [
-            r[0]
-            for r in s.execute(
-                select(Permission.resource_pattern).where(
-                    Permission.role_id.in_(role_ids),
-                    Permission.action == payload.action,
-                )
-            ).all()
-        ]
-        denied = [
-            res
-            for res in payload.resources
-            if not any(is_match(res, p) for p in patterns)
-        ]
-        decision = "ALLOW" if not denied else "DENY"
-        return {
-            "decision": decision,
-            "denied": denied,
-            "effective_roles": role_ids,
-            "constraints": {},
-        }
+    logger.info(
+        f"Checking permissions for user {payload.user_id}, "
+        f"action: {payload.action}, "
+        f"resources: {len(payload.resources)}"
+    )
+
+    try:
+        result = check_permissions_for_user(
+            db, payload.user_id, payload.action, payload.resources
+        )
+        return PermissionCheckOut(**result)
+    except HTTPException:
+        # Re-raise HTTP exceptions
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error in check_permissions: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")

@@ -7,3 +7,22 @@ __pycache__/
 htmlcov/
 .coverage
 dist/
+
+# Python package artifacts
+*.egg-info/
+shared_utils.egg-info/
+build/
+*.egg
+
+# Poetry
+poetry.lock
+
+# Docker
+.dockerignore
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

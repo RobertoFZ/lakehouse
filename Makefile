@@ -1,4 +1,4 @@
-.PHONY: up down logs rebuild test explorer catalog test-docker test-explorer-docker test-catalog-docker seed token
+.PHONY: up down logs rebuild test explorer catalog test-docker test-explorer-docker test-catalog-docker seed token install-shared docker-build docker-up
 COMPOSE := @docker compose -f infra/docker-compose.yml
 
 up:
@@ -13,10 +13,19 @@ logs:
 rebuild:
 	$(COMPOSE) build --no-cache
 
-explorer:
+install-shared:
+	pip install -e shared/
+
+docker-build:
+	$(COMPOSE) build --no-cache
+
+docker-up:
+	$(COMPOSE) up
+
+explorer: install-shared
 	poetry -C services/explorer run uvicorn app.main:app --reload --port 8000
 
-catalog:
+catalog: install-shared
 	poetry -C services/catalog run uvicorn app.main:app --reload --port 8001
 
 seed:

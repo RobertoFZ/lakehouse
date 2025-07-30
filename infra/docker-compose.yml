@@ -1,7 +1,8 @@
 services:
   explorer:
     build:
-      context: ../services/explorer
+      context: ..
+      dockerfile: services/explorer/Dockerfile
       target: dev
     env_file:
       - ../services/explorer/.env
@@ -10,13 +11,15 @@ services:
     networks: [appnet]
     volumes:
       - ../services/explorer:/code
+      - ../shared:/code/shared
       - /code/__pycache__
       - /code/.pytest_cache
     command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
   catalog:
     build:
-      context: ../services/catalog
+      context: ..
+      dockerfile: services/catalog/Dockerfile
       target: dev
     env_file:
       - ../services/catalog/.env
@@ -25,6 +28,7 @@ services:
     networks: [appnet]
     volumes:
       - ../services/catalog:/code
+      - ../shared:/code/shared
       - /code/__pycache__
       - /code/.pytest_cache
     command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]

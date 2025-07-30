@@ -20,9 +20,7 @@ class AthenaExecutor(QueryExecutor):
         self.workgroup = os.getenv("ATHENA_WORKGROUP", "primary")
         self.output_s3 = os.getenv("ATHENA_OUTPUT_S3")
         if not self.output_s3:
-            raise RuntimeError(
-                "ATHENA_OUTPUT_S3 is required for Athena executor"
-            )
+            raise RuntimeError("ATHENA_OUTPUT_S3 is required for Athena executor")
 
     def start(self, sql: str) -> str:
         """
@@ -39,7 +37,6 @@ class AthenaExecutor(QueryExecutor):
             "WorkGroup": self.workgroup,
             "ResultConfiguration": {"OutputLocation": self.output_s3},
         }
-
         resp = self.client.start_query_execution(**params)
         return resp["QueryExecutionId"]
 
@@ -64,10 +61,7 @@ class AthenaExecutor(QueryExecutor):
         return QueryStatus(state, bytes_scanned, dur_ms, cost)
 
     def results(
-        self, 
-        execution_id: str, 
-        next_token: Optional[str] = None, 
-        page_size: int = 1000
+        self, execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
     ) -> Tuple[List[str], List[List[Any]], Optional[str]]:
         """
         Get the results of a query execution.
@@ -85,9 +79,7 @@ class AthenaExecutor(QueryExecutor):
             kwargs["NextToken"] = next_token
         resp = self.client.get_query_results(**kwargs)
         cols = [
-            c["Label"] for c in resp["ResultSet"]["ResultSetMetadata"][
-                "ColumnInfo"
-            ]
+            c["Label"] for c in resp["ResultSet"]["ResultSetMetadata"]["ColumnInfo"]
         ]
         rows = []
         # If first page, Athena includes header row, skip it

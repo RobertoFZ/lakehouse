@@ -19,14 +19,30 @@ RUN pip install --upgrade pip \
 
 FROM base AS dev
 
-COPY . $APP_HOME
+# Copy shared package first
+COPY shared /code/shared
 
+# Copy service code
+COPY services/explorer /code
+
+# Install shared package in editable mode
+RUN pip install -e /code/shared
+
+# Install service dependencies
 RUN poetry install --no-ansi --with dev && rm -rf $POETRY_CACHE_DIR
 
 FROM base AS prod
 
-COPY . $APP_HOME
+# Copy shared package first
+COPY shared /code/shared
 
+# Copy service code
+COPY services/explorer /code
+
+# Install shared package
+RUN pip install /code/shared
+
+# Install service dependencies
 RUN poetry install --no-ansi && rm -rf $POETRY_CACHE_DIR    
 
 EXPOSE 8000

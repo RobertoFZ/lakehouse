@@ -59,23 +59,19 @@ async def validate_tables(tables: list[str]) -> dict:
         Validation result with existing and non-existing tables
     """
     async with httpx.AsyncClient(timeout=5.0) as client:
-        # Get all tables from catalog
         r = await client.get(
             f"{CATALOG_URL}/v1/catalog/tables", params={"page_size": 1000}
         )
         r.raise_for_status()
         catalog_data = r.json()
 
-        # Build set of existing tables
         existing_tables = set()
         for item in catalog_data.get("items", []):
             table_name = f"{item['datasource']}.{item['db']}.{item['table']}"
             existing_tables.add(table_name)
 
-        # Check which tables exist
         existing = []
         non_existing = []
-        print(tables)
         for table in tables:
             if table in existing_tables:
                 existing.append(table)
