@@ -104,6 +104,19 @@ SELECT * FROM sales.customers
 SELECT * FROM customers
 ```
 
+### ⚠️ **Important: One SQL Statement Per Request**
+The API accepts **only one SQL statement per request**. Multiple statements must be sent as separate API calls.
+
+**✅ Correct - Single statement:**
+```sql
+SELECT * FROM awsdatacatalog.sales.customers WHERE region = 'US'
+```
+
+**❌ Incorrect - Multiple statements:**
+```sql
+SELECT * FROM awsdatacatalog.sales.customers WHERE region = 'US' SELECT * FROM awsdatacatalog.sales.orders
+```
+
 ### Automatic Format Detection
 The service automatically detects the SQL format:
 - **Trino format**: Contains `catalog.schema.table` pattern
@@ -127,6 +140,200 @@ SELECT * FROM sales.customers WHERE region = 'US'
 ```
 
 **No conversion needed** (passed through as-is)
+
+## 🔐 **Roles & Permissions Mapping**
+
+### **User Accounts Created by Seed**
+
+| User Email | User ID | Role | Description |
+|------------|---------|------|-------------|
+| `demo@example.com` | `<demo_user_id>` | `analyst` | Sales data analyst |
+| `admin@example.com` | `<admin_user_id>` | `admin` | System administrator |
+| `scientist@example.com` | `<scientist_user_id>` | `data_scientist` | Analytics specialist |
+
+### **Role Permissions**
+
+#### **👨‍💼 Analyst Role (`analyst`)**
+**Can access:**
+- `awsdatacatalog.sales.*` (all sales tables)
+- `awsdatacatalog.sales.customers` (specific table)
+- `awsdatacatalog.sales.orders` (specific table)
+- `awsdatacatalog.sales.products` (specific table)
+
+**Example queries:**
+```sql
+-- ✅ Allowed - Sales data
+SELECT * FROM awsdatacatalog.sales.customers WHERE region = 'US'
+SELECT c.name, o.total FROM awsdatacatalog.sales.customers c 
+JOIN awsdatacatalog.sales.orders o ON c.customer_id = o.customer_id
+
+-- ❌ Denied - Analytics data
+SELECT * FROM awsdatacatalog.analytics.user_behavior
+```
+
+#### **👑 Admin Role (`admin`)**
+**Can access:**
+- `awsdatacatalog.*.*` (all tables in all databases)
+
+**Example queries:**
+```sql
+-- ✅ Allowed - Everything
+SELECT * FROM awsdatacatalog.sales.customers
+SELECT * FROM awsdatacatalog.analytics.user_behavior
+SELECT * FROM awsdatacatalog.analytics.metrics
+```
+
+#### **🔬 Data Scientist Role (`data_scientist`)**
+**Can access:**
+- `awsdatacatalog.analytics.*` (all analytics tables)
+
+**Example queries:**
+```sql
+-- ✅ Allowed - Analytics data
+SELECT * FROM awsdatacatalog.analytics.user_behavior
+SELECT * FROM awsdatacatalog.analytics.metrics
+SELECT event_type, COUNT(*) FROM awsdatacatalog.analytics.user_behavior 
+GROUP BY event_type
+
+-- ❌ Denied - Sales data
+SELECT * FROM awsdatacatalog.sales.customers
+```
+
+### **Available Tables by Database**
+
+#### **📊 Sales Database (`awsdatacatalog.sales`)**
+| Table | Columns | Accessible By |
+|-------|---------|---------------|
+| `customers` | customer_id, name, email, region, country, created_at, status | analyst, admin |
+| `orders` | order_id, customer_id, product_id, quantity, total, order_date, status, shipping_address | analyst, admin |
+| `products` | product_id, name, category, price, description, in_stock, created_at | analyst, admin |
+
+#### **📈 Analytics Database (`awsdatacatalog.analytics`)**
+| Table | Columns | Accessible By |
+|-------|---------|---------------|
+| `user_behavior` | user_id, session_id, page_url, time_spent, event_type, timestamp, device_type | data_scientist, admin |
+| `metrics` | metric_id, metric_name, value, date, dimension, category | data_scientist, admin |
+
+### **Testing Different Roles**
+
+#### **1. Get Tokens for Different Users**
+```bash
+# Seed the database first
+make seed
+
+# Get user IDs from the output, then generate tokens
+make token USER_ID=<demo_user_id>      # Analyst role
+make token USER_ID=<admin_user_id>     # Admin role  
+make token USER_ID=<scientist_user_id> # Data Scientist role
+```
+
+#### **2. Test Analyst Role**
+```bash
+TOKEN=<analyst_token>
+curl -X POST http://localhost:8080/v1/query \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "sql": "SELECT * FROM awsdatacatalog.sales.customers LIMIT 3",
+    "datasource": "awsdatacatalog",
+    "database": "sales"
+  }'
+```
+
+#### **3. Test Admin Role**
+```bash
+TOKEN=<admin_token>
+curl -X POST http://localhost:8080/v1/query \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "sql": "SELECT * FROM awsdatacatalog.analytics.user_behavior LIMIT 3",
+    "datasource": "awsdatacatalog",
+    "database": "analytics"
+  }'
+```
+
+#### **4. Test Data Scientist Role**
+```bash
+TOKEN=<scientist_token>
+curl -X POST http://localhost:8080/v1/query \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "sql": "SELECT event_type, COUNT(*) FROM awsdatacatalog.analytics.user_behavior GROUP BY event_type",
+    "datasource": "awsdatacatalog",
+    "database": "analytics"
+  }'
+```
+
+#### **5. Test JOIN Query (Analyst Role)**
+```bash
+TOKEN=<analyst_token>
+curl -X POST http://localhost:8080/v1/query \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "sql": "SELECT c.name, o.total FROM awsdatacatalog.sales.customers c JOIN awsdatacatalog.sales.orders o ON c.customer_id = o.customer_id LIMIT 5",
+    "datasource": "awsdatacatalog",
+    "database": "sales"
+  }'
+```
+
+### **Permission Error Examples**
+
+#### **Analyst trying to access analytics data:**
+```bash
+TOKEN=<analyst_token>
+curl -X POST http://localhost:8080/v1/query \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "sql": "SELECT * FROM awsdatacatalog.analytics.user_behavior",
+    "datasource": "awsdatacatalog",
+    "database": "analytics"
+  }'
+```
+
+**Response:**
+```json
+{
+  "error": "Permission denied",
+  "message": "You don't have permission to access the requested tables",
+  "type": "permission_error",
+  "denied_tables": ["awsdatacatalog.analytics.user_behavior"],
+  "total_tables": 1,
+  "denied_count": 1,
+  "effective_roles": ["analyst"],
+  "help": "Contact your administrator to request access to these tables"
+}
+```
+
+#### **Data Scientist trying to access sales data:**
+```bash
+TOKEN=<scientist_token>
+curl -X POST http://localhost:8080/v1/query \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "sql": "SELECT * FROM awsdatacatalog.sales.customers",
+    "datasource": "awsdatacatalog",
+    "database": "sales"
+  }'
+```
+
+**Response:**
+```json
+{
+  "error": "Permission denied",
+  "message": "You don't have permission to access the requested tables",
+  "type": "permission_error",
+  "denied_tables": ["awsdatacatalog.sales.customers"],
+  "total_tables": 1,
+  "denied_count": 1,
+  "effective_roles": ["data_scientist"],
+  "help": "Contact your administrator to request access to these tables"
+}
+```
 
 ## Missing Components (Challenge Requirements)
 
