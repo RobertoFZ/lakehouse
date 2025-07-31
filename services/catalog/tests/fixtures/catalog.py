@@ -45,15 +45,17 @@ def sample_catalog_tables():
     """Generate multiple sample catalog table data"""
     tables = []
     for _ in range(5):
-        tables.append({
-            "datasource": fake.word(),
-            "db": fake.word(),
-            "name": fake.word(),
-            "columns": [
-                {"name": fake.word(), "type": "string"},
-                {"name": fake.word(), "type": "integer"},
-            ],
-        })
+        tables.append(
+            {
+                "datasource": fake.word(),
+                "db": fake.word(),
+                "name": fake.word(),
+                "columns": [
+                    {"name": fake.word(), "type": "string"},
+                    {"name": fake.word(), "type": "integer"},
+                ],
+            }
+        )
     return tables
 
 
@@ -74,4 +76,4 @@ def mock_catalog_response():
         ],
         "page": 1,
         "total": 1,
-    } 
+    }

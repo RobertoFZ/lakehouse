@@ -1,0 +1,1 @@
+# Factories package for catalog service tests 

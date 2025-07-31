@@ -16,6 +16,7 @@ httpx = "*"
 pytest-mock = "^3.14.1"
 expects = "^0.9.0"
 faker = "^37.5.3"
+factory-boy = "^3.3.3"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"
