@@ -2,8 +2,12 @@
 Health check endpoints
 """
 
+import time
 from fastapi import APIRouter
-from app.clients.redis_client import redis_client
+from app.utils.health import (
+    check_redis_health,
+    get_comprehensive_health_status
+)
 
 router = APIRouter(tags=["health"])
 
@@ -11,16 +15,33 @@ router = APIRouter(tags=["health"])
 @router.get("/health")
 async def health_check():
     """
-    Health check endpoint.
+    Comprehensive health check endpoint.
 
     Returns:
         Health status of the service and its dependencies
     """
-    redis_healthy = redis_client.health_check()
+    # Check Redis health
+    redis_health = check_redis_health()
     
+    # Get comprehensive health status
+    return get_comprehensive_health_status(redis_health)
+
+
+@router.get("/health/server")
+async def server_health():
+    """
+    Server health check endpoint.
+    """
     return {
-        "status": "healthy" if redis_healthy else "degraded",
-        "services": {
-            "redis": "healthy" if redis_healthy else "unhealthy"
-        }
+        "status": "healthy",
+        "service": "explorer",
+        "timestamp": time.time()
     }
+
+
+@router.get("/health/redis")
+async def redis_health():
+    """
+    Redis health check endpoint.
+    """
+    return check_redis_health()
