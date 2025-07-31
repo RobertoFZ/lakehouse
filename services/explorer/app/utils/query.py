@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from app.utils.sql import (
     normalize_and_validate,
     extract_tables,
+    convert_trino_to_athena_sql,
 )
 from app.clients.catalog import check_permissions, validate_tables
 from app.clients.redis_client import redis_client
@@ -24,7 +25,7 @@ def validate_sql_query(sql: str, datasource: str, database: str) -> List[str]:
     Validate SQL query and extract table resources.
 
     Args:
-        sql: SQL query to validate
+        sql: SQL query to validate (Trino format)
         datasource: Data source name
         database: Database name
 
@@ -34,7 +35,8 @@ def validate_sql_query(sql: str, datasource: str, database: str) -> List[str]:
     Raises:
         HTTPException: If SQL validation fails
     """
-    sql_norm = normalize_and_validate(sql)
+    # Use Trino dialect for validation and table extraction
+    sql_norm = normalize_and_validate(sql, dialect="trino")
     resources = extract_tables(sql_norm, datasource, database)
     return resources
 
@@ -97,14 +99,17 @@ async def check_user_permissions(user_id: str, resources: List[str]) -> None:
             status_code=403,
             detail={
                 "error": "Permission denied",
-                "message": ("You don't have permission to access the requested tables"),
+                "message": (
+                    "You don't have permission to access the requested tables"
+                ),
                 "type": "permission_error",
                 "denied_tables": data.get("denied", []),
                 "total_tables": len(resources),
                 "denied_count": len(data.get("denied", [])),
                 "effective_roles": data.get("effective_roles", []),
                 "help": (
-                    "Contact your administrator to request access to " "these tables"
+                    "Contact your administrator to request access to "
+                    "these tables"
                 ),
             },
         )
@@ -112,12 +117,16 @@ async def check_user_permissions(user_id: str, resources: List[str]) -> None:
 
 @handle_http_errors("execution_error", "query execution")
 @log_operation("query execution")
-def submit_query_execution(sql: str) -> Dict[str, Any]:
+def submit_query_execution(
+    sql: str, default_catalog: str = None, default_schema: str = None
+) -> Dict[str, Any]:
     """
     Submit a query for execution.
 
     Args:
-        sql: Normalized SQL query to execute
+        sql: SQL query to execute (Trino or normal SQL)
+        default_catalog: Default catalog for unqualified tables
+        default_schema: Default schema for unqualified tables
 
     Returns:
         Dictionary with execution details
@@ -125,11 +134,28 @@ def submit_query_execution(sql: str) -> Dict[str, Any]:
     Raises:
         HTTPException: If query execution fails
     """
-    exec_id = EXEC.start(sql)
+    # Detect SQL format and convert if needed
+    from app.utils.sql import detect_sql_format
+    
+    sql_format = detect_sql_format(sql)
+    athena_sql = sql  # Default to original SQL
+    
+    if sql_format == 'trino':
+        # Convert Trino SQL to Athena-compatible SQL
+        athena_sql = convert_trino_to_athena_sql(
+            sql, default_catalog, default_schema
+        )
+    
+    execution_id = EXEC.start(athena_sql)
+    logger.info(f"Query execution started: {execution_id}")
+    
     return {
-        "execution_id": exec_id,
-        "message": "Query submitted successfully",
-        "status": "submitted",
+        "execution_id": execution_id,
+        "status": "RUNNING",
+        "original_sql": sql,
+        "athena_sql": athena_sql,
+        "sql_format": sql_format,
+        "executor_type": "athena",
     }
 
 
@@ -207,8 +233,13 @@ def get_query_results(
     }
 
     # Cache the results data
-    redis_client.cache_execution_results(execution_id, results_data, next_token)
-    logger.info(f"Cached results for execution {execution_id} " f"(page: {next_token})")
+    redis_client.cache_execution_results(
+        execution_id, results_data, next_token
+    )
+    logger.info(
+        f"Cached results for execution {execution_id} "
+        f"(page: {next_token})"
+    )
 
     return results_data
 
@@ -221,7 +252,7 @@ async def process_query_submission(
     Complete query submission process with all validations.
 
     Args:
-        sql: SQL query to execute
+        sql: Trino SQL query to execute
         datasource: Data source name
         database: Database name
         user_id: User ID submitting the query
@@ -237,4 +268,4 @@ async def process_query_submission(
     await validate_table_resources(resources)
     await check_user_permissions(user_id, resources)
 
-    return submit_query_execution(sql)
+    return submit_query_execution(sql, datasource, database)
