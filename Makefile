@@ -41,8 +41,14 @@ token:
 
 .PHONY: test
 test:
-	$(COMPOSE) run --rm explorer poetry run pytest $(PYTEST_FLAGS)
-	$(COMPOSE) run --rm catalog poetry run pytest $(PYTEST_FLAGS)
+	$(COMPOSE) run --rm explorer pytest $(PYTEST_FLAGS)
+	$(COMPOSE) run --rm catalog pytest $(PYTEST_FLAGS)
+
+test-explorer:
+	$(COMPOSE) run --rm explorer pytest $(PYTEST_FLAGS)
+
+test-catalog:
+	$(COMPOSE) run --rm catalog pytest $(PYTEST_FLAGS)
 
 .PHONY: poetry
 poetry_add:
