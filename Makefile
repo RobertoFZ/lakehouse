@@ -10,23 +10,8 @@ down:
 logs:
 	$(COMPOSE) logs -f --tail=200
 
-rebuild:
+build:
 	$(COMPOSE) build --no-cache
-
-install-shared:
-	pip install -e shared/
-
-docker-build:
-	$(COMPOSE) build --no-cache
-
-docker-up:
-	$(COMPOSE) up
-
-explorer: install-shared
-	poetry -C services/explorer run uvicorn app.main:app --reload --port 8000
-
-catalog: install-shared
-	poetry -C services/catalog run uvicorn app.main:app --reload --port 8001
 
 seed:
 	$(COMPOSE) exec catalog python -m app.utils.seed
