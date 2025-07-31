@@ -14,6 +14,7 @@ psycopg2-binary = "*"
 pydantic = "*"
 httpx = "*"
 pytest-mock = "^3.14.1"
+expects = "^0.9.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"

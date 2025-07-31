@@ -61,7 +61,7 @@ poetry_add_explorer:
 		echo "Usage: make poetry_add_explorer PACKAGE=<package> \n"; \
 		exit 1; \
 	fi
-	poetry -C services/explorer add $(PACKAGE)
+	$(COMPOSE) run --rm explorer poetry add $(PACKAGE)
 
 poetry_add_catalog:
 	@if [ -z "$(PACKAGE)" ]; then \
@@ -69,7 +69,7 @@ poetry_add_catalog:
 		echo "Usage: make poetry_add_catalog PACKAGE=<package> \n"; \
 		exit 1; \
 	fi
-	poetry -C services/catalog add $(PACKAGE)
+	$(COMPOSE) run --rm catalog poetry add $(PACKAGE)
 
 poetry_remove:
 	@if [ -z "$(PACKAGE)" ]; then \
@@ -87,7 +87,7 @@ poetry_remove_explorer:
 		echo "Usage: make poetry_remove_explorer PACKAGE=<package> \n"; \
 		exit 1; \
 	fi
-	poetry -C services/explorer remove $(PACKAGE)
+	$(COMPOSE) run --rm explorer poetry remove $(PACKAGE)
 
 poetry_remove_catalog:
 	@if [ -z "$(PACKAGE)" ]; then \
@@ -95,7 +95,7 @@ poetry_remove_catalog:
 		echo "Usage: make poetry_remove_catalog PACKAGE=<package> \n"; \
 		exit 1; \
 	fi
-	poetry -C services/catalog remove $(PACKAGE)
+	$(COMPOSE) run --rm catalog poetry remove $(PACKAGE)
 
 poetry_update:
 	@if [ -z "$(PACKAGE)" ]; then \
@@ -113,7 +113,7 @@ poetry_update_explorer:
 		echo "Usage: make poetry_update_explorer PACKAGE=<package>@<version> \n"; \
 		exit 1; \
 	fi
-	poetry -C services/explorer update $(PACKAGE)
+	$(COMPOSE) run --rm explorer poetry update $(PACKAGE)
 
 poetry_update_catalog:
 	@if [ -z "$(PACKAGE)" ]; then \
@@ -121,12 +121,12 @@ poetry_update_catalog:
 		echo "Usage: make poetry_update_catalog PACKAGE=<package>@<version> \n"; \
 		exit 1; \
 	fi
-	poetry -C services/catalog update $(PACKAGE)
+	$(COMPOSE) run --rm catalog poetry update $(PACKAGE)
 
 poetry_lock:
-	poetry -C services/explorer lock
-	poetry -C services/catalog lock
+	$(COMPOSE) run --rm catalog poetry lock
+	$(COMPOSE) run --rm explorer poetry lock
 
 poetry_install:
-	poetry -C services/explorer install
-	poetry -C services/catalog install
+	$(COMPOSE) run --rm catalog poetry install
+	$(COMPOSE) run --rm explorer poetry install
