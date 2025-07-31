@@ -13,6 +13,7 @@ SQLAlchemy = "*"
 psycopg2-binary = "*"
 pydantic = "*"
 httpx = "*"
+pytest-mock = "^3.14.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"

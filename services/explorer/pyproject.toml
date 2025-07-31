@@ -16,6 +16,7 @@ sqlglot = "*"
 tenacity = "*"
 pybreaker = "*"
 PyJWT = "*"
+pytest-mock = "^3.14.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"
