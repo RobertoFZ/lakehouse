@@ -3,13 +3,14 @@ Query execution utility functions
 """
 
 import logging
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from fastapi import HTTPException
 from app.utils.sql import (
     normalize_and_validate,
     extract_tables,
 )
 from app.clients.catalog import check_permissions, validate_tables
+from app.clients.redis_client import redis_client
 from app.core.executor import get_executor
 from shared.utils.decorators import handle_http_errors, log_operation
 
@@ -43,10 +44,10 @@ def validate_sql_query(sql: str, datasource: str, database: str) -> List[str]:
 async def validate_table_resources(resources: List[str]) -> None:
     """
     Validate that all table resources exist in the catalog.
-    
+
     Args:
         resources: List of table resources to validate
-        
+
     Raises:
         HTTPException: If any tables don't exist
     """
@@ -60,15 +61,11 @@ async def validate_table_resources(resources: List[str]) -> None:
             status_code=400,
             detail={
                 "error": "Invalid tables found",
-                "message": (
-                    "One or more tables do not exist in the catalog"
-                ),
+                "message": ("One or more tables do not exist in the catalog"),
                 "type": "table_validation_error",
                 "non_existing_tables": validation_result["non_existing"],
                 "total_tables_checked": len(resources),
-                "invalid_tables_count": len(
-                    validation_result["non_existing"]
-                ),
+                "invalid_tables_count": len(validation_result["non_existing"]),
                 "help": (
                     "Verify that all tables exist in the specified "
                     "datasource and database"
@@ -82,11 +79,11 @@ async def validate_table_resources(resources: List[str]) -> None:
 async def check_user_permissions(user_id: str, resources: List[str]) -> None:
     """
     Check if user has permission to access the table resources.
-    
+
     Args:
         user_id: User ID to check permissions for
         resources: List of table resources to check
-        
+
     Raises:
         HTTPException: If user doesn't have permission
     """
@@ -100,17 +97,14 @@ async def check_user_permissions(user_id: str, resources: List[str]) -> None:
             status_code=403,
             detail={
                 "error": "Permission denied",
-                "message": (
-                    "You don't have permission to access the requested tables"
-                ),
+                "message": ("You don't have permission to access the requested tables"),
                 "type": "permission_error",
                 "denied_tables": data.get("denied", []),
                 "total_tables": len(resources),
                 "denied_count": len(data.get("denied", [])),
                 "effective_roles": data.get("effective_roles", []),
                 "help": (
-                    "Contact your administrator to request access to "
-                    "these tables"
+                    "Contact your administrator to request access to " "these tables"
                 ),
             },
         )
@@ -143,7 +137,7 @@ def submit_query_execution(sql: str) -> Dict[str, Any]:
 @log_operation("status check")
 def get_query_status(execution_id: str) -> Dict[str, Any]:
     """
-    Get the status of a query execution.
+    Get the status of a query execution with Redis caching.
 
     Args:
         execution_id: The execution ID to check
@@ -154,13 +148,69 @@ def get_query_status(execution_id: str) -> Dict[str, Any]:
     Raises:
         HTTPException: If execution ID is not found or status check fails
     """
+    # Try to get cached status first
+    cached_status = redis_client.get_cached_status(execution_id)
+    if cached_status:
+        logger.info(f"Returning cached status for execution {execution_id}")
+        return cached_status
+
+    # If not cached, get from executor and cache the result
     st = EXEC.status(execution_id)
-    return {
+    status_data = {
         "status": st.status,
         "bytes_scanned": st.bytes_scanned,
         "duration_ms": st.duration_ms,
         "cost_usd": st.cost_usd,
     }
+
+    # Cache the status data
+    redis_client.cache_execution_status(execution_id, status_data)
+    logger.info(f"Cached status for execution {execution_id}")
+
+    return status_data
+
+
+@handle_http_errors("results_error", "results retrieval")
+@log_operation("results retrieval")
+def get_query_results(
+    execution_id: str, next_token: Optional[str] = None, page_size: int = 1000
+) -> Dict[str, Any]:
+    """
+    Get the results of a completed query execution with Redis caching.
+
+    Args:
+        execution_id: The execution ID to get results for
+        next_token: Pagination token for next page
+        page_size: Number of rows to return per page
+
+    Returns:
+        Query results with columns, rows, and pagination info
+
+    Raises:
+        HTTPException: If execution ID is not found or results retrieval fails
+    """
+    # Try to get cached results first
+    cached_results = redis_client.get_cached_results(execution_id, next_token)
+    if cached_results:
+        logger.info(
+            f"Returning cached results for execution {execution_id} "
+            f"(page: {next_token})"
+        )
+        return cached_results
+
+    # If not cached, get from executor and cache the result
+    cols, rows, nt = EXEC.results(execution_id, next_token, page_size)
+    results_data = {
+        "columns": cols,
+        "rows": rows,
+        "next_token": nt,
+    }
+
+    # Cache the results data
+    redis_client.cache_execution_results(execution_id, results_data, next_token)
+    logger.info(f"Cached results for execution {execution_id} " f"(page: {next_token})")
+
+    return results_data
 
 
 @log_operation("query submission")

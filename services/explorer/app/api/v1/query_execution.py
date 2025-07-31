@@ -36,7 +36,7 @@ async def submit_query(payload: QueryIn, user_id: str = Depends(current_user)):
 @router.get("/{execution_id}")
 async def get_status(execution_id: str):
     """
-    Get the status of a query execution.
+    Get the status of a query execution with Redis caching.
 
     Args:
         execution_id: The execution ID to check
