@@ -60,11 +60,12 @@ class AthenaExecutor(QueryExecutor):
                 "QueryExecution"
             ]
             state = q["Status"]["State"]
+            state_change_reason = q["Status"].get("StateChangeReason", "")
             stats = q.get("Statistics", {}) or {}
             bytes_scanned = int(stats.get("DataScannedInBytes", 0))
             dur_ms = int(stats.get("EngineExecutionTimeInMillis", 0))
             cost = (bytes_scanned / (1024**4)) * 5.0  # ~$5/TB
-            return QueryStatus(state, bytes_scanned, dur_ms, cost)
+            return QueryStatus(state, state_change_reason, bytes_scanned, dur_ms, cost)
         except ClientError as e:
             # Safely extract error code from response
             error_code = None
@@ -72,16 +73,16 @@ class AthenaExecutor(QueryExecutor):
                 error_info = e.response.get("Error", {})
                 error_code = error_info.get("Code")
 
-            if error_code != "InvalidRequestException":
+            if not error_code:
                 # Re-raise other client errors
                 raise
 
             raise HTTPException(
                 status_code=404,
                 detail={
-                    "error": "Query execution not found",
+                    "error": error_info,
                     "message": (f"Query execution {execution_id} was not found"),
-                    "type": "query_not_found",
+                    "type": error_code,
                     "execution_id": execution_id,
                     "help": ("Verify the execution ID is correct and try again"),
                 },
@@ -122,21 +123,20 @@ class AthenaExecutor(QueryExecutor):
         except ClientError as e:
             # Safely extract error code from response
             error_code = None
+            error_info = "Query execution not found"
             if hasattr(e, "response") and e.response:
                 error_info = e.response.get("Error", {})
                 error_code = error_info.get("Code")
 
-            if error_code != "InvalidRequestException":
+            if not error_code:
                 # Re-raise other client errors
                 raise
 
             raise HTTPException(
                 status_code=404,
                 detail={
-                    "error": "Query execution not found",
-                    "message": (f"Query execution {execution_id} was not found"),
-                    "type": "query_not_found",
+                    "error": error_info,
+                    "type": error_code,
                     "execution_id": execution_id,
-                    "help": ("Verify the execution ID is correct and try again"),
                 },
             )

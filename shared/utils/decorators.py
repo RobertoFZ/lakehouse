@@ -32,9 +32,9 @@ def handle_http_errors(
         async def async_wrapper(*args, **kwargs) -> Any:
             try:
                 return await func(*args, **kwargs)
-            except HTTPException:
-                # Re-raise HTTP exceptions as-is
-                raise
+            except HTTPException as e:
+                logger.error(f"HTTP error during {operation_name}: {e}")
+                raise e
             except Exception as e:
                 logger.error(f"Unexpected error during {operation_name}: {e}")
                 raise HTTPException(

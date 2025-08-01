@@ -184,6 +184,7 @@ def get_query_status(execution_id: str) -> Dict[str, Any]:
     st = EXEC.status(execution_id)
     status_data = {
         "status": st.status,
+        "state_change_reason": st.state_change_reason,
         "bytes_scanned": st.bytes_scanned,
         "duration_ms": st.duration_ms,
         "cost_usd": st.cost_usd,

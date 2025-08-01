@@ -11,11 +11,13 @@ class QueryStatus:
     def __init__(
         self,
         status: str,
+        state_change_reason: str,
         bytes_scanned: int = 0,
         duration_ms: int = 0,
         cost_usd: float = 0.0,
     ):
         self.status = status
+        self.state_change_reason = state_change_reason
         self.bytes_scanned = bytes_scanned
         self.duration_ms = duration_ms
         self.cost_usd = cost_usd
