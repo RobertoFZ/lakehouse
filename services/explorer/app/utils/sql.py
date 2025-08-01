@@ -49,71 +49,56 @@ def extract_tables(sql: str, datasource: str, database: str) -> list[str]:
         SqlValidationError: If table references are incomplete
     """
     node = sqlglot.parse_one(sql, read="trino")
-    tables = []
     
+    # Extract and qualify table names
+    tables = []
     for t in node.find_all(exp.Table):
-        # Handle Trino's catalog.schema.table format
-        catalog = t.catalog or datasource
-        schema = t.db or database or "default"
-        name = t.name
-        
-        if not name:
+        if not t.this:
             continue
             
         # Build fully qualified table name
-        if catalog and schema:
-            table_ref = f"{catalog}.{schema}.{name}"
-        elif catalog:
-            table_ref = f"{catalog}.{name}"
-        else:
-            table_ref = name
-            
+        catalog = t.catalog or datasource
+        schema = t.db or database or "default"
+        
+        # Create qualified name based on available parts
+        parts = [part for part in [catalog, schema, str(t.this)] if part]
+        table_ref = ".".join(parts)
         tables.append(table_ref)
     
     # Remove duplicates while preserving order
-    out = []
-    for r in tables:
-        if r not in out:
-            out.append(r)
-    return out
+    return list(dict.fromkeys(tables))
 
 
 def convert_trino_to_athena_sql(
-    sql: str, default_catalog: str = None, default_schema: str = None
+    sql: str, datasource: str = None, database: str = None
 ) -> str:
     """
-    Convert Trino SQL query to Athena-compatible format.
+    Convert SQL query to Athena-compatible format.
     
     Args:
-        sql: Trino SQL query or normal SQL query
-        default_catalog: Default catalog for unqualified tables
-        default_schema: Default schema for unqualified tables
+        sql: SQL query to execute
+        datasource: Default catalog (datasource) for unqualified tables
+        database: Default schema (database) for unqualified tables
         
     Returns:
-        Athena-compatible SQL query
+        Athena-compatible SQL query with proper table qualification
     """
     # Validate SQL by parsing it
     node = sqlglot.parse_one(sql, read="trino")
     
     # Update table references to use fully qualified names for Athena
     for t in node.find_all(exp.Table):
-        # For Athena, we need database.table format
-        # If no database is specified, use the default_schema
-        if not t.db and default_schema:
-            # Create a new table reference with the schema
+        # Determine the catalog and schema to use
+        catalog = t.catalog or datasource
+        db = t.db or database
+        
+        # Only update if we have the necessary defaults and the table needs
+        # qualification
+        if (catalog and db) and (t.catalog != catalog or t.db != db):
             new_table = exp.Table(
                 this=t.this,
-                db=default_schema,
-                catalog=None  # Athena doesn't use catalogs
-            )
-            # Replace the old table reference
-            t.replace(new_table)
-        elif t.catalog:
-            # Remove catalog prefix if present (Athena doesn't use catalogs)
-            new_table = exp.Table(
-                this=t.this,
-                db=t.db,
-                catalog=None
+                db=db,
+                catalog=catalog
             )
             t.replace(new_table)
     
@@ -140,43 +125,3 @@ def detect_sql_format(sql: str) -> str:
                     and not word.startswith('"')):
                 return 'trino'
     return 'normal'
-
-
-def convert_to_trino_sql(
-    sql: str, default_catalog: str = None, default_schema: str = None
-) -> str:
-    """
-    Convert SQL query to Trino-compatible format.
-    
-    Args:
-        sql: Original SQL query
-        default_catalog: Default catalog to use for unqualified tables
-        default_schema: Default schema to use for unqualified tables
-        
-    Returns:
-        Trino-compatible SQL query
-    """
-    node = sqlglot.parse_one(sql, read="trino")
-    
-    # Update table references to use fully qualified names
-    for t in node.find_all(exp.Table):
-        needs_update = False
-        new_catalog = t.catalog
-        new_db = t.db
-        
-        if not t.catalog and default_catalog:
-            new_catalog = default_catalog
-            needs_update = True
-        if not t.db and default_schema:
-            new_db = default_schema
-            needs_update = True
-            
-        if needs_update:
-            new_table = exp.Table(
-                this=t.this,
-                db=new_db,
-                catalog=new_catalog
-            )
-            t.replace(new_table)
-    
-    return node.sql(dialect="trino")
