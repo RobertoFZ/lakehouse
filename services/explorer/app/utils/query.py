@@ -138,13 +138,13 @@ def submit_query_execution(
     from app.utils.sql import detect_sql_format
     
     sql_format = detect_sql_format(sql)
-    athena_sql = sql  # Default to original SQL
     
-    if sql_format == 'trino':
-        # Convert Trino SQL to Athena-compatible SQL
-        athena_sql = convert_trino_to_athena_sql(
-            sql, default_catalog, default_schema
-        )
+    # Always convert to Athena-compatible SQL
+    # This handles both Trino format (catalog.schema.table) and normal SQL
+    # (table) by converting unqualified table names to use default database
+    athena_sql = convert_trino_to_athena_sql(
+        sql, default_catalog, default_schema
+    )
     
     execution_id = EXEC.start(athena_sql)
     logger.info(f"Query execution started: {execution_id}")

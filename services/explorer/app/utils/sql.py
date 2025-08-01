@@ -93,23 +93,31 @@ def convert_trino_to_athena_sql(
         Athena-compatible SQL query
     """
     # Validate SQL by parsing it
-    sqlglot.parse_one(sql, read="trino")
+    node = sqlglot.parse_one(sql, read="trino")
     
-    # Convert to Athena-compatible SQL
-    # Athena uses: database.table (no catalog prefix)
-    # Trino uses: catalog.schema.table
-    # Normal SQL uses: schema.table or just table
+    # Update table references to use fully qualified names for Athena
+    for t in node.find_all(exp.Table):
+        # For Athena, we need database.table format
+        # If no database is specified, use the default_schema
+        if not t.db and default_schema:
+            # Create a new table reference with the schema
+            new_table = exp.Table(
+                this=t.this,
+                db=default_schema,
+                catalog=None  # Athena doesn't use catalogs
+            )
+            # Replace the old table reference
+            t.replace(new_table)
+        elif t.catalog:
+            # Remove catalog prefix if present (Athena doesn't use catalogs)
+            new_table = exp.Table(
+                this=t.this,
+                db=t.db,
+                catalog=None
+            )
+            t.replace(new_table)
     
-    # Create a new SQL string with converted table references
-    sql_str = sql
-    
-    # Handle catalog.schema.table -> schema.table conversion
-    # This is a simple string replacement approach
-    if default_catalog:
-        # Replace catalog.schema.table with schema.table
-        sql_str = sql_str.replace(f"{default_catalog}.", "")
-    
-    return sql_str
+    return node.sql(dialect="trino")
 
 
 def detect_sql_format(sql: str) -> str:
@@ -152,9 +160,23 @@ def convert_to_trino_sql(
     
     # Update table references to use fully qualified names
     for t in node.find_all(exp.Table):
+        needs_update = False
+        new_catalog = t.catalog
+        new_db = t.db
+        
         if not t.catalog and default_catalog:
-            t.catalog = default_catalog
+            new_catalog = default_catalog
+            needs_update = True
         if not t.db and default_schema:
-            t.db = default_schema
+            new_db = default_schema
+            needs_update = True
+            
+        if needs_update:
+            new_table = exp.Table(
+                this=t.this,
+                db=new_db,
+                catalog=new_catalog
+            )
+            t.replace(new_table)
     
     return node.sql(dialect="trino")
