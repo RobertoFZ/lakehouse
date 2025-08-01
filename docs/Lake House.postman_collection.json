@@ -1,0 +1,423 @@
+{
+	"info": {
+		"_postman_id": "bf72bdc2-39da-419c-9bef-5e6ce802fbd9",
+		"name": "Lake House",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "1388499"
+	},
+	"item": [
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "Trino Query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_ADMIN}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT customer_id, name, region FROM awsdatacatalog.sales.customers WHERE region = 'US'\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Normal SQL Query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_ADMIN}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT customer_id, name, region FROM sales.customers WHERE region = 'US'\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Just Table SQL Query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_ADMIN}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT customer_id, name, region FROM customers WHERE region = 'US'\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Analyst",
+			"item": [
+				{
+					"name": "Valid Query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_ANALYST}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT * FROM awsdatacatalog.sales.customers\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_ANALYST}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT customer_id, name, region FROM awsdatacatalog.analytics.metrics\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Data Scientist",
+			"item": [
+				{
+					"name": "Valid Query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_DATA_SCIENTIST}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT * FROM awsdatacatalog.analytics.user_behavior\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json()",
+									"const execution_id = response.execution_id",
+									"pm.environment.set(\"EXECUTION_ID\", execution_id)"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{JWT_TOKEN_DATA_SCIENTIST}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sql\": \"SELECT customer_id, name, region FROM awsdatacatalog.sales.customers\",\n    \"datasource\": \"awsdatacatalog\",\n    \"database\": \"sales\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{GATEWAY_API_URL}}/query",
+							"host": [
+								"{{GATEWAY_API_URL}}"
+							],
+							"path": [
+								"query"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Get Execution Status",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{JWT_TOKEN_ADMIN}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{GATEWAY_API_URL}}/query/{{EXECUTION_ID}}",
+					"host": [
+						"{{GATEWAY_API_URL}}"
+					],
+					"path": [
+						"query",
+						"{{EXECUTION_ID}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Get Execution Results",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{JWT_TOKEN_ADMIN}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{GATEWAY_API_URL}}/query/{{EXECUTION_ID}}/results",
+					"host": [
+						"{{GATEWAY_API_URL}}"
+					],
+					"path": [
+						"query",
+						"{{EXECUTION_ID}}",
+						"results"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

@@ -44,8 +44,8 @@ The system consists of two microservices:
 make up
 
 # Access API documentation
-# Explorer: http://localhost:8080/docs
-# Catalog:  http://localhost:8081/docs
+# Explorer: http://localhost:8000/docs
+# Catalog:  http://localhost:8001/docs
 
 # Seed catalog with sample data
 make seed
@@ -85,6 +85,36 @@ curl -X POST http://localhost:8080/v1/query \
 ### Catalog Service (`/v1/`)
 - `POST /permissions/check` - Validate user permissions for resources
 - `GET /catalog/tables` - List catalog tables with filtering and pagination
+
+## 📋 **Postman Collection & Environment**
+
+For easier API testing and development, we provide a complete Postman collection with environment configuration in the `docs/` folder:
+
+### **Files Available**
+- **`docs/Lake House.postman_collection.json`** - Complete API collection with all endpoints
+- **`docs/Lakehouse.postman_environment.json`** - Environment variables and configuration
+
+### **Key Features**
+- **Pre-configured requests** for all API endpoints
+- **Environment variables** for base URLs, tokens, and execution IDs
+- **Automated scripts** that save `execution_id` from query responses to make status and results queries more agile
+- **Request templates** with proper headers and authentication
+- **Response examples** and error handling
+
+### **Getting Started with Postman**
+1. **Import the collection**: File → Import → Select `docs/Lake House.postman_collection.json`
+2. **Import the environment**: File → Import → Select `docs/Lakehouse.postman_environment.json`
+3. **Set up environment variables**:
+   - `base_url`: Your service URL (e.g., `http://localhost:8080`)
+   - `token`: Your JWT token (generate with `make token USER_ID=<USER_ID>`)
+4. **Start testing**: The collection includes scripts that automatically save `execution_id` from query responses, making it easy to check status and retrieve results
+
+### **Workflow with Postman**
+1. **Submit Query**: Use the "Submit Query" request
+2. **Check Status**: Use "Get Query Status" (automatically uses saved execution_id)
+3. **Get Results**: Use "Get Query Results" (automatically uses saved execution_id)
+
+The Postman scripts handle the execution_id management automatically, so you can focus on testing the API functionality without manually copying IDs between requests.
 
 ## SQL Format Support
 
@@ -353,29 +383,6 @@ curl -X POST http://localhost:8080/v1/query \
 3. **CI/CD Pipeline**: No GitHub Actions or equivalent automation
 4. **Comprehensive Testing**: Limited test coverage for critical functionality
 
-### Recommended Next Steps
-1. **S3 Data Setup**: Create actual Delta tables in S3 with sample data
-2. **AWS Configuration**: Set up proper AWS credentials and IAM roles
-3. **Production Deployment**: Configure production environment variables
-4. **Event Streaming**: Implement Kafka for catalog change notifications
-5. **Observability**: Add OpenTelemetry instrumentation
-6. **CI/CD**: Create GitHub Actions workflow for testing and deployment
-
-## Development
-
-```bash
-# Run tests
-make test
-
-# Run individual service tests
-make test-explorer
-make test-catalog
-
-# Development mode
-make explorer  # Run explorer service locally
-make catalog   # Run catalog service locally
-```
-
 ## Environment Variables
 
 ### Explorer Service
@@ -417,24 +424,3 @@ Run tests with: `make test`
 - Connection pooling for database operations
 - Retry mechanisms with exponential backoff
 - Circuit breaker pattern for resilience
-
-## SQL Conversion Examples
-
-The service converts Trino SQL to Athena-compatible format:
-
-**Input (Trino SQL):**
-```sql
-SELECT * FROM awsdatacatalog.sales.customers WHERE region = 'US'
-```
-
-**Converted (Athena SQL):**
-```sql
-SELECT * FROM sales.customers WHERE region = 'US'
-```
-
-**Input (Normal SQL):**
-```sql
-SELECT * FROM sales.customers WHERE region = 'US'
-```
-
-**No conversion needed** (passed through as-is)
